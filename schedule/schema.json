@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ScheduleModule",
+  "description": "AIM Schedule Management Module Schema",
+  "events": {
+    "ScheduleCreatedEvent": {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "ScheduleCreatedEvent" },
+        "schedule_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "start_time": { "type": "string" },
+        "end_time": { "type": "string" },
+        "remind_minutes_before": { "type": ["integer", "null"] },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["event_type", "schedule_id", "user_id", "title", "start_time", "end_time"]
+    },
+    "ScheduleUpdatedEvent": {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "ScheduleUpdatedEvent" },
+        "schedule_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "title": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "start_time": { "type": ["string", "null"] },
+        "end_time": { "type": ["string", "null"] },
+        "remind_minutes_before": { "type": ["integer", "null"] },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["event_type", "schedule_id", "user_id"]
+    },
+    "ScheduleDeletedEvent": {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "ScheduleDeletedEvent" },
+        "schedule_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["event_type", "schedule_id", "user_id"]
+    },
+    "ScheduleReminderTriggeredEvent": {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "ScheduleReminderTriggeredEvent" },
+        "schedule_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "title": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["event_type", "schedule_id", "user_id", "title"]
+    }
+  },
+  "state": {
+    "type": "object",
+    "properties": {
+      "schedules": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "schedule_id": { "type": "string" },
+            "user_id": { "type": "string" },
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "start_time": { "type": "string" },
+            "end_time": { "type": "string" },
+            "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+            "remind_minutes_before": { "type": ["integer", "null"] },
+            "created_at": { "type": "string" },
+            "updated_at": { "type": "string" }
+          },
+          "required": ["schedule_id", "user_id", "title", "start_time", "end_time", "status"]
+        }
+      }
+    },
+    "required": ["schedules"]
+  }
+}

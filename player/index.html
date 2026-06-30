@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ビッグナンバー - 投票</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.container {
+  background: rgba(255,255,255,0.95);
+  border-radius: 24px;
+  padding: 32px 28px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.container.sent {
+  opacity: 0;
+  transform: scale(0.9) translateY(-30px);
+  pointer-events: none;
+}
+h1 {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  color: #4a3f6b;
+  margin-bottom: 4px;
+}
+.subtitle {
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+.form-group {
+  margin-bottom: 18px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  color: #4a3f6b;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+input[type="text"], input[type="number"] {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid #e0ddee;
+  border-radius: 12px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input[type="text"]:focus, input[type="number"]:focus {
+  border-color: #667eea;
+}
+.number-grid {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.number-grid input[type="number"] {
+  flex: 1;
+  min-width: 60px;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.number-grid input[type="number"]::-webkit-outer-spin-button,
+.number-grid input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+  margin-top: 8px;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(102,126,234,0.5);
+}
+.btn:active {
+  transform: translateY(0);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+.error-msg {
+  color: #e74c3c;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 10px;
+  min-height: 22px;
+  text-align: center;
+}
+.sent-screen {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  color: #fff;
+  text-align: center;
+  padding: 32px;
+}
+.sent-screen.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sent-screen .checkmark {
+  font-size: 80px;
+  margin-bottom: 20px;
+  animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes popIn {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.sent-screen h2 {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.sent-screen p {
+  font-size: 16px;
+  opacity: 0.85;
+  max-width: 280px;
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="formContainer">
+  <h1>ビッグナンバー</h1>
+  <p class="subtitle">1〜100から5つの数字を選んでね</p>
+
+  <div class="form-group">
+    <label for="name">名前（または出席番号）</label>
+    <input type="text" id="name" placeholder="例: タロウ" autocomplete="off">
+  </div>
+
+  <div class="form-group">
+    <label>数字を5つ選んで入力</label>
+    <div class="number-grid">
+      <input type="number" id="num0" placeholder="1" min="1" max="100">
+      <input type="number" id="num1" placeholder="2" min="1" max="100">
+      <input type="number" id="num2" placeholder="3" min="1" max="100">
+      <input type="number" id="num3" placeholder="4" min="1" max="100">
+      <input type="number" id="num4" placeholder="5" min="1" max="100">
+    </div>
+  </div>
+
+  <button class="btn" id="submitBtn">送信する！</button>
+  <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<div class="sent-screen" id="sentScreen">
+  <div class="checkmark">&#10004;</div>
+  <h2>送信完了！</h2>
+  <p>プロジェクターの画面を見て待ってね</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.x.x/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.x.x/firebase-firestore-compat.js"></script>
+<script>
+// ===== Firebase Config（ここを自分のものに書き換えてください） =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyA5TfiJTC9GMbJZLXkvoO96Xsviag321RY",
+    authDomain: "firestore-database-65eef.firebaseapp.com",
+    projectId: "firestore-database-65eef",
+    storageBucket: "firestore-database-65eef.firebasestorage.app",
+    messagingSenderId: "1058343636211",
+    appId: "1:1058343636211:web:fb46deb9f76c209577fb86",
+    measurementId: "G-WQ88RQ8R92"
+  };
+// =================================================================
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const nameInput = document.getElementById('name');
+const numInputs = [0,1,2,3,4].map(i => document.getElementById('num' + i));
+const submitBtn = document.getElementById('submitBtn');
+const errorMsg = document.getElementById('errorMsg');
+const formContainer = document.getElementById('formContainer');
+const sentScreen = document.getElementById('sentScreen');
+
+function validate() {
+  const name = nameInput.value.trim();
+  if (!name) return '名前を入力してください。';
+
+  const nums = [];
+  for (const inp of numInputs) {
+    const val = inp.value.trim();
+    if (val === '') return '5つの数字をすべて入力してください。';
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < 1 || n > 100) return '数字は1〜100の整数で入力してください。';
+    nums.push(n);
+  }
+
+  if (new Set(nums).size !== 5) return '同じ数字を2回以上使えません。';
+  return null;
+}
+
+submitBtn.addEventListener('click', async () => {
+  const err = validate();
+  if (err) {
+    errorMsg.textContent = err;
+    return;
+  }
+  errorMsg.textContent = '';
+  submitBtn.disabled = true;
+  submitBtn.textContent = '送信中…';
+
+  try {
+    const name = nameInput.value.trim();
+    const nums = numInputs.map(inp => Number(inp.value.trim()));
+
+    await db.collection('votes').add({
+      name: name,
+      numbers: nums,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    formContainer.classList.add('sent');
+    setTimeout(() => {
+      sentScreen.classList.add('show');
+    }, 300);
+  } catch (e) {
+    console.error(e);
+    errorMsg.textContent = '送信に失敗しました。もう一度試してください。';
+    submitBtn.disabled = false;
+    submitBtn.textContent = '送信する！';
+  }
+});
+
+numInputs.forEach(inp => {
+  inp.addEventListener('input', () => { errorMsg.textContent = ''; });
+});
+nameInput.addEventListener('input', () => { errorMsg.textContent = ''; });
+</script>
+</body>
+</html>

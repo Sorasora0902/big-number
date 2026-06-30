@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ビッグナンバー - 管理者画面</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: #0d0d1a;
+  color: #eee;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== Header ===== */
+.header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  padding: 24px 32px;
+  text-align: center;
+  border-bottom: 2px solid #333;
+}
+.header h1 {
+  font-size: 32px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #f7971e, #ffd200);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ===== Winner Banner ===== */
+.winner-banner {
+  display: none;
+  background: linear-gradient(135deg, #f7971e, #ffd200);
+  color: #1a1a2e;
+  padding: 32px 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.winner-banner.show {
+  display: block;
+  animation: slideDown 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes slideDown {
+  0% { transform: translateY(-100%) scaleY(0); opacity: 0; }
+  100% { transform: translateY(0) scaleY(1); opacity: 1; }
+}
+.winner-banner .crown {
+  font-size: 60px;
+  display: block;
+  margin-bottom: 8px;
+  animation: bounceCrown 1s ease infinite;
+}
+@keyframes bounceCrown {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.winner-banner .winner-name {
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+}
+.winner-banner .winner-detail {
+  font-size: 28px;
+  font-weight: 600;
+  margin-top: 4px;
+  opacity: 0.85;
+}
+.winner-banner .winner-detail span {
+  font-size: 36px;
+  background: rgba(0,0,0,0.1);
+  padding: 4px 16px;
+  border-radius: 12px;
+}
+
+/* ===== Canvas for confetti ===== */
+#confettiCanvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ===== Status ===== */
+.status-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 48px 24px 32px;
+  gap: 20px;
+}
+.vote-count {
+  font-size: 72px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+}
+.vote-count .total {
+  color: #f7971e;
+}
+.vote-label {
+  font-size: 20px;
+  color: #888;
+  margin-top: -8px;
+}
+.voter-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 700px;
+  width: 100%;
+  padding: 0 16px;
+}
+.voter-chip {
+  background: #1e1e3a;
+  border: 1px solid #333;
+  border-radius: 20px;
+  padding: 8px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ccc;
+  transition: 0.2s;
+}
+.voter-chip.new {
+  border-color: #f7971e;
+  color: #f7971e;
+  animation: chipPop 0.3s ease;
+}
+@keyframes chipPop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.voter-chip.complete {
+  background: #2a2a4a;
+  border-color: #4a4a7a;
+  color: #eee;
+}
+
+/* ===== Action Button ===== */
+.action-area {
+  text-align: center;
+  padding: 0 24px 40px;
+}
+.btn-result {
+  padding: 18px 48px;
+  border: none;
+  border-radius: 16px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #1a1a2e;
+  background: linear-gradient(135deg, #f7971e, #ffd200);
+  cursor: pointer;
+  box-shadow: 0 6px 30px rgba(247,151,30,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-result.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.btn-result.active:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 40px rgba(247,151,30,0.6);
+}
+.btn-result.active:active {
+  transform: translateY(0);
+}
+
+/* ===== Countdown Log ===== */
+.countdown-section {
+  display: none;
+  padding: 0 24px 80px;
+  max-width: 700px;
+  margin: 0 auto;
+}
+.countdown-section.show {
+  display: block;
+}
+.countdown-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 16px;
+}
+.log-entry {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  animation: fadeInUp 0.4s ease forwards;
+  opacity: 0;
+}
+@keyframes fadeInUp {
+  0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.log-entry .num {
+  min-width: 56px;
+  font-size: 20px;
+  font-weight: 900;
+  margin-right: 12px;
+}
+.log-entry .label {
+  flex: 1;
+}
+.log-entry.dobon {
+  background: rgba(231,76,60,0.2);
+  border-left: 4px solid #e74c3c;
+  color: #e74c3c;
+}
+.log-entry.zero {
+  background: rgba(255,255,255,0.03);
+  color: #666;
+}
+.log-entry.unique {
+  background: rgba(46,204,113,0.15);
+  border-left: 4px solid #2ecc71;
+  color: #2ecc71;
+}
+
+/* ===== Reset Button ===== */
+.reset-area {
+  text-align: center;
+  padding: 0 24px 40px;
+}
+.btn-reset {
+  padding: 12px 32px;
+  border: 2px solid #555;
+  border-radius: 12px;
+  background: transparent;
+  color: #777;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-reset:hover {
+  border-color: #e74c3c;
+  color: #e74c3c;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>&#127922; ビッグナンバー</h1>
+</div>
+
+<div class="winner-banner" id="winnerBanner">
+  <span class="crown">&#128081;</span>
+  <div class="winner-name" id="winnerName"></div>
+  <div class="winner-detail">
+    が数字 <span id="winnerNumber"></span> で優勝！
+  </div>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="status-section" id="statusSection">
+  <div class="vote-count">
+    <span id="voteCount">0</span><span class="total"> / 23</span>
+  </div>
+  <div class="vote-label">投票人数</div>
+  <div class="voter-grid" id="voterGrid"></div>
+</div>
+
+<div class="action-area">
+  <button class="btn-result" id="resultBtn">&#128165; 集計して結果発表！</button>
+</div>
+
+<div class="countdown-section" id="countdownSection">
+  <div class="countdown-log" id="countdownLog"></div>
+</div>
+
+<div class="reset-area">
+  <button class="btn-reset" id="resetBtn">&#128260; データをリセット</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.x.x/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.x.x/firebase-firestore-compat.js"></script>
+<script>
+// ===== Firebase Config（ここを自分のものに書き換えてください） =====
+const firebaseConfig = {
+    apiKey: "AIzaSyA5TfiJTC9GMbJZLXkvoO96Xsviag321RY",
+    authDomain: "firestore-database-65eef.firebaseapp.com",
+    projectId: "firestore-database-65eef",
+    storageBucket: "firestore-database-65eef.firebasestorage.app",
+    messagingSenderId: "1058343636211",
+    appId: "1:1058343636211:web:fb46deb9f76c209577fb86",
+    measurementId: "G-WQ88RQ8R92"
+  };
+// =================================================================
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ===== DOM refs =====
+const voteCountEl       = document.getElementById('voteCount');
+const voterGrid         = document.getElementById('voterGrid');
+const resultBtn         = document.getElementById('resultBtn');
+const countdownSection  = document.getElementById('countdownSection');
+const countdownLog      = document.getElementById('countdownLog');
+const winnerBanner      = document.getElementById('winnerBanner');
+const winnerName        = document.getElementById('winnerName');
+const winnerNumber      = document.getElementById('winnerNumber');
+const resetBtn          = document.getElementById('resetBtn');
+const canvas            = document.getElementById('confettiCanvas');
+const ctx               = canvas.getContext('2d');
+
+let allVotes = [];
+let isCalculating = false;
+
+// ===== Canvas resize =====
+function resizeCanvas() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ===== Confetti =====
+let confettiPieces = [];
+let confettiAnimId = null;
+
+function startConfetti() {
+  confettiPieces = [];
+  for (let i = 0; i < 200; i++) {
+    confettiPieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: Math.random() * 10 + 5,
+      h: Math.random() * 6 + 3,
+      color: `hsl(${Math.random() * 360}, 80%, 60%)`,
+      vx: (Math.random() - 0.5) * 3,
+      vy: Math.random() * 3 + 2,
+      rot: Math.random() * 360,
+      rv: (Math.random() - 0.5) * 6,
+    });
+  }
+  if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+  drawConfetti();
+}
+
+function drawConfetti() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let alive = false;
+  for (const p of confettiPieces) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.05;
+    p.rot += p.rv;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate((p.rot * Math.PI) / 180);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+    if (p.y < canvas.height + 50) alive = true;
+  }
+  if (alive) {
+    confettiAnimId = requestAnimationFrame(drawConfetti);
+  }
+}
+
+// ===== Real-time listener =====
+const unsub = db.collection('votes').onSnapshot(snapshot => {
+  allVotes = [];
+  snapshot.forEach(doc => {
+    allVotes.push({ id: doc.id, ...doc.data() });
+  });
+  updateUI();
+}, err => {
+  console.error('Firestore listener error:', err);
+});
+
+function updateUI() {
+  const count = allVotes.length;
+  voteCountEl.textContent = count;
+
+  // Voter grid
+  voterGrid.innerHTML = '';
+  for (const v of allVotes) {
+    const chip = document.createElement('span');
+    chip.className = 'voter-chip complete';
+    chip.textContent = v.name;
+    voterGrid.appendChild(chip);
+  }
+
+  // Enable / disable result button
+  if (count >= 23 && !isCalculating) {
+    resultBtn.classList.add('active');
+  } else {
+    resultBtn.classList.remove('active');
+  }
+}
+
+// ===== Calculate result =====
+resultBtn.addEventListener('click', async () => {
+  if (allVotes.length < 23 || isCalculating) return;
+  isCalculating = true;
+  resultBtn.classList.remove('active');
+  resultBtn.textContent = '集計中…';
+
+  // Build number map: number -> [{name, docId}]
+  const numMap = {};
+  for (const v of allVotes) {
+    if (!v.numbers || !Array.isArray(v.numbers)) continue;
+    for (const n of v.numbers) {
+      if (!numMap[n]) numMap[n] = [];
+      numMap[n].push({ name: v.name, docId: v.id });
+    }
+  }
+
+  countdownSection.classList.add('show');
+  countdownLog.innerHTML = '';
+
+  let winner = null; // { name, number }
+
+  // Countdown from 100 to 1
+  for (let n = 100; n >= 1; n--) {
+    const voters = numMap[n] || [];
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+
+    const numSpan = document.createElement('span');
+    numSpan.className = 'num';
+    numSpan.textContent = '【' + n + '】';
+    entry.appendChild(numSpan);
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'label';
+    const names = voters.map(v => v.name);
+
+    if (voters.length === 0) {
+      entry.classList.add('zero');
+      labelSpan.textContent = '0人';
+    } else if (voters.length === 1) {
+      if (!winner) {
+        entry.classList.add('unique');
+        winner = { name: voters[0].name, number: n };
+        labelSpan.textContent = voters[0].name + '（単独！）';
+      } else {
+        entry.classList.add('zero');
+        labelSpan.textContent = '1人（通過）';
+      }
+    } else {
+      entry.classList.add('dobon');
+      labelSpan.textContent = voters.length + '人被り（ドボン） [' + names.join('、') + ']';
+    }
+
+    entry.style.animationDelay = (100 - n) * 0.05 + 's';
+    countdownLog.appendChild(entry);
+
+    // Scroll into view
+    entry.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+    // Delay for dramatic effect
+    await sleep(50);
+  }
+
+  // Show winner
+  if (winner) {
+    winnerName.textContent   = winner.name;
+    winnerNumber.textContent = winner.number;
+    winnerBanner.classList.add('show');
+    startConfetti();
+    winnerBanner.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  resultBtn.textContent = '&#128165; 集計して結果発表！';
+  isCalculating = false;
+});
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+// ===== Reset =====
+resetBtn.addEventListener('click', async () => {
+  if (!confirm('本当にすべての投票データを削除しますか？\n（この操作は元に戻せません）')) return;
+
+  try {
+    const snapshot = await db.collection('votes').get();
+    const batch = db.batch();
+    snapshot.forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+
+    // Reset UI
+    winnerBanner.classList.remove('show');
+    countdownSection.classList.remove('show');
+    countdownLog.innerHTML = '';
+    voteCountEl.textContent = '0';
+    voterGrid.innerHTML = '';
+    resultBtn.classList.remove('active');
+    resultBtn.textContent = '&#128165; 集計して結果発表！';
+    isCalculating = false;
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  } catch (e) {
+    console.error('Reset failed:', e);
+    alert('リセットに失敗しました。');
+  }
+});
+</script>
+</body>
+</html>

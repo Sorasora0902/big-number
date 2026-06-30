@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "*.py",
+      "*.spec",
+      "*.md",
+      "run_schedule.py",
+      "schedule/**",
+      "dist/**",
+      "予定管理.*"
+    ],
+    "rewrites": [
+      {
+        "source": "/",
+        "destination": "/player/index.html"
+      }
+    ]
+  }
+}
